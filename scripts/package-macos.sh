@@ -75,8 +75,14 @@ case "$EXECUTABLE" in
 esac
 BINARY="$APP/Contents/MacOS/$EXECUTABLE"
 phase '检查架构与签名'
-if [ ! -f "$BINARY" ] || [ "$(/usr/bin/lipo -archs "$BINARY")" != arm64 ]; then
-  printf '%s\n' '安装包必须包含 Apple Silicon 原生主程序。' >&2
+HOST_ARCH="$(uname -m)"
+ARCH="$(/usr/bin/lipo -archs "$BINARY" 2>/dev/null || true)"
+if [ "$HOST_ARCH" != arm64 ] && [ "$HOST_ARCH" != x86_64 ]; then
+  printf '不支持的 macOS 构建主机架构：%s。\n' "$HOST_ARCH" >&2
+  exit 1
+fi
+if [ ! -f "$BINARY" ] || [ "$ARCH" != "$HOST_ARCH" ]; then
+  printf '安装包主程序架构与构建主机不一致（主机：%s，应用：%s）。\n' "$HOST_ARCH" "$ARCH" >&2
   exit 1
 fi
 /usr/bin/codesign --verify --deep --strict "$APP"
@@ -111,7 +117,7 @@ mkdir -p "$OUTPUT"
 OUTPUT="$(cd "$OUTPUT" && pwd)"
 STAGE=$(mktemp -d "${TMPDIR:-/tmp}/wuwatappo-package.XXXXXX")
 trap 'rm -rf "$STAGE"' EXIT
-NAME="$ARTIFACT_PREFIX-$VERSION-arm64"
+NAME="$ARTIFACT_PREFIX-$VERSION-$HOST_ARCH"
 phase '复制应用并复查签名'
 ditto --norsrc --noextattr --noqtn --noacl "$APP" "$STAGE/$PRODUCT_NAME.app"
 /usr/bin/codesign --verify --deep --strict "$STAGE/$PRODUCT_NAME.app"
