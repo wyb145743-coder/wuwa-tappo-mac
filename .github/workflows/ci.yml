@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [build/intel-cn-1.0.5]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -15,4 +15,4 @@ concurrency:
 
 jobs:
   build:
-    uses: ./.github/workflows/build-intel-cn.yml
+    uses: ./.github/workflows/build.yml
