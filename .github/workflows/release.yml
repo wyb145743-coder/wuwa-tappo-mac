@@ -22,7 +22,6 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       ref: ${{ github.event.inputs.tag || github.ref }}
-
   publish:
     needs: build
     runs-on: ubuntu-24.04
@@ -34,7 +33,6 @@ jobs:
           pattern: WuwaTappo-*-Mac-*
           merge-multiple: true
           path: dist
-
       - name: Publish complete CN and Global Mac packages
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,7 +42,6 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-mac\.[0-9]+$ ]]
-
           for REGION in CN Global; do
             for ARCH in arm64 x86_64; do
               for EXT in zip dmg; do
@@ -57,19 +54,15 @@ jobs:
               done
             done
           done
-
           cat > /tmp/release-notes.md <<'NOTES'
           ## Wuwa Tappo · macOS 非官方重建版（国服 / 国际服）
 
           国服下载名称含 `CN` 的文件，国际服下载名称含 `Global` 的文件；两服应用、账号缓存和点击记录相互独立，可同时安装。
 
-          下载时请按 Mac 芯片选择安装包：
-          - `arm64`：Apple Silicon（M1 / M2 / M3 / M4）。
-          - `x86_64`：Intel Mac。
-
           下载 DMG 后将应用拖入“应用程序”，或解压 ZIP 后移动应用。两服安装包都包含各自官方界面、图像及运行资源，不需要 Windows、Wine 或手动提取 EXE。登录和联机仍需要连接对应地区的官方服务。
 
-          - 支持 macOS 13 及以上。
+          - 支持 Apple Silicon 与 Intel Mac，macOS 13 及以上。
+          - `arm64` 对应 Apple Silicon；`x86_64` 对应 Intel Mac。
           - 首次启动请按提示授权“输入监控”，用于按键和点击计数。
           - 当前使用临时签名，未进行 Apple 公证。系统可能要求在“隐私与安全性”中确认打开。
           - 包内不包含任何人的账号、登录凭据、点击记录或系统缓存。
@@ -77,7 +70,6 @@ jobs:
 
           每服每种架构均提供 ZIP 与 DMG。只有两服在 ARM64 和 Intel 架构下的自动化测试、原生构建和完整打包都成功后才发布；真人登录、系统权限及双人联机仍需实际验证。
           NOTES
-
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.zip dist/*.dmg --clobber
           else
