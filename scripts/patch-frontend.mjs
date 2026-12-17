@@ -117,11 +117,21 @@ export function patchMacUpdater(source) {
 }
 
 export function patchActivityConfigConcurrency(source) {
-  const endpoint = /function activityInfo\(\)\{const ([$\w]+)=\{loading:!1,reload:!0\};return jsonpClient\.get\("api\/common\/activity-config",\{\},\1\)\}/g;
-  if ([...source.matchAll(endpoint)].length !== 1) throw new Error('Original activity-config request changed; reconcile Mac startup before building.');
-  return source.replace(endpoint, 'let __wuwatappoActivityConfigPending;function activityInfo(){return __wuwatappoActivityConfigPending??=jsonpClient.get("api/common/activity-config",{},{loading:!1,reload:!0}).finally(()=>{__wuwatappoActivityConfigPending=void 0})}');
+  const tree = parse(source, { sourceType: 'module', ecmaVersion: 'latest' });
+  const requests = [];
+  visitNodes(tree, node => {
+    if (node.type !== 'CallExpression' || node.callee.type !== 'MemberExpression' || node.callee.computed
+      || node.callee.object.type !== 'Identifier' || node.callee.object.name !== 'jsonpClient'
+      || node.callee.property.type !== 'Identifier' || node.callee.property.name !== 'get') return;
+    const endpoint = node.arguments[0];
+    if (endpoint?.type === 'Literal' && endpoint.value === 'api/common/activity-config') requests.push(node);
+  });
+  if (requests.length !== 1) throw new Error(`Expected one original activity-config request, found ${requests.length}. Reconcile Mac startup before building.`);
+  const request = requests[0];
+  const original = source.slice(request.start, request.end);
+  const shared = `(__wuwatappoActivityConfigPending??=${original}.finally(()=>{__wuwatappoActivityConfigPending=void 0}))`;
+  return `let __wuwatappoActivityConfigPending;${source.slice(0, request.start)}${shared}${source.slice(request.end)}`;
 }
-
 export function patchMacAbout(source, region = 'CN') {
   const headings = [...source.matchAll(/<h2 (data-v-[a-f0-9]+)>系统配置<\/h2>/g)];
   if (headings.length !== 1) throw new Error('Original About system section changed; reconcile the Mac build information before building.');
