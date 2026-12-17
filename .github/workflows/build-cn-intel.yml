@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: cn-intel-\${{ github.ref }}
+  group: cn-intel-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -19,13 +19,13 @@ jobs:
     timeout-minutes: 60
     env:
       WUWA_REGION: cn
-      WUWA_INSTALLER_MIRROR_BASE: \${{ github.server_url }}/\${{ github.repository }}/releases/download/upstream-resources
+      WUWA_INSTALLER_MIRROR_BASE: ${{ github.server_url }}/${{ github.repository }}/releases/download/upstream-resources
       MACOSX_DEPLOYMENT_TARGET: '13.0'
       CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: \${{ github.ref }}
+          ref: ${{ github.ref }}
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
