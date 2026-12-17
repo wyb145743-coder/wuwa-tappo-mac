@@ -126,7 +126,7 @@ export function patchActivityConfigConcurrency(source) {
     const endpoint = node.arguments[0];
     if (endpoint?.type === 'Literal' && endpoint.value === 'api/common/activity-config') requests.push(node);
   });
-  if (requests.length !== 1) throw new Error(`Expected one original activity-config request, found ${requests.length}. Reconcile Mac startup before building.`);
+  if (requests.length !== 1) throw new Error(`Original activity-config request changed; expected one request, found ${requests.length}. Reconcile Mac startup before building.`);
   const request = requests[0];
   const original = source.slice(request.start, request.end);
   const shared = `(__wuwatappoActivityConfigPending??=${original}.finally(()=>{__wuwatappoActivityConfigPending=void 0}))`;
