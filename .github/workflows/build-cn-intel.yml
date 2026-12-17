@@ -1,0 +1,68 @@
+name: Build CN 1.0.5 Intel
+
+on:
+  push:
+    branches: [build/intel-cn-1.0.5]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cn-intel-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: CN x86_64
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env:
+      WUWA_REGION: cn
+      WUWA_INSTALLER_MIRROR_BASE: \${{ github.server_url }}/\${{ github.repository }}/releases/download/upstream-resources
+      MACOSX_DEPLOYMENT_TARGET: '13.0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: \${{ github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Verify Intel runner and install build tools
+        run: |
+          test "$(uname -m)" = x86_64
+          rustup toolchain install 1.97.1 --profile minimal
+          rustup default 1.97.1
+          brew install sevenzip
+      - run: npm ci
+      - name: Prepare verified official CN 1.0.5 resources
+        run: npm run setup
+      - name: Test frontend contracts and native backend
+        run: |
+          npm test
+          npm run test:rust
+      - name: Build native Intel application
+        run: npm run build -- -- --locked
+      - name: Verify and package Intel ZIP and DMG
+        run: |
+          set -o pipefail
+          npm run package 2>&1 | tee .work/package-macos-intel.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WuwaTappo-CN-Mac-x86_64
+          path: |
+            dist/*.zip
+            dist/*.dmg
+          if-no-files-found: error
+          retention-days: 30
+      - name: Keep packaging diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-package-diagnostics-cn-x86_64
+          path: .work/package-macos-intel.log
+          if-no-files-found: ignore
+          retention-days: 14
