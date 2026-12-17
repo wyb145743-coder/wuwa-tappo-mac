@@ -74,7 +74,6 @@ case "$EXECUTABLE" in
   ''|*/*|.|..) printf '%s\n' '应用主程序名称无效。' >&2; exit 1 ;;
 esac
 BINARY="$APP/Contents/MacOS/$EXECUTABLE"
-
 phase '检查架构与签名'
 HOST_ARCH="$(uname -m)"
 EXPECTED_ARCH="${WUWA_ARCH:-$HOST_ARCH}"
