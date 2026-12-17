@@ -62,3 +62,16 @@ test('an unknown activity config endpoint fails preparation instead of changing 
   const source = 'function activityInfo(){const args={loading:!1,reload:!0};return jsonpClient.get("api/common/other",{},args)}';
   assert.throws(() => patchActivityConfigConcurrency(source), /activity-config request changed/);
 });
+
+test('activity config matching tolerates upstream minifier and argument-layout changes', () => {
+  for (const source of [
+    'function activityInfo(){const q={loading:!1,reload:!0};return jsonpClient.get("api/common/activity-config",{},q)}',
+    'function activityInfo(){return jsonpClient.get("api/common/activity-config",{},{loading:false,reload:true})}',
+  ]) {
+    const patched = patchActivityConfigConcurrency(source);
+    assert.ok(patched.startsWith('let __wuwatappoActivityConfigPending;'));
+    assert.ok(patched.includes('(__wuwatappoActivityConfigPending??='));
+    assert.ok(patched.includes('.finally(()=>{__wuwatappoActivityConfigPending=void 0})'));
+    assert.doesNotThrow(() => parse(patched, { sourceType: 'module', ecmaVersion: 'latest' }));
+  }
+});
