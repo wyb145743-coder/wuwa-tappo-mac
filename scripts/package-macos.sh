@@ -76,6 +76,7 @@ esac
 BINARY="$APP/Contents/MacOS/$EXECUTABLE"
 phase '检查架构与签名'
 HOST_ARCH="$(uname -m)"
+printf '打包目标架构：%s\n' "$HOST_ARCH"
 ARCH="$(/usr/bin/lipo -archs "$BINARY" 2>/dev/null || true)"
 if [ "$HOST_ARCH" != arm64 ] && [ "$HOST_ARCH" != x86_64 ]; then
   printf '不支持的 macOS 构建主机架构：%s。\n' "$HOST_ARCH" >&2
