@@ -1,25 +1,13 @@
 name: Build macOS Intel CN
 
 on:
-  push:
-    branches: [build/intel-cn-1.0.5]
-    paths:
-      - '.github/workflows/build-intel-cn.yml'
-      - 'scripts/package-macos.sh'
-      - 'scripts/**'
-      - 'src-tauri/**'
-      - 'tests/**'
-      - 'frontend/**'
-      - 'upstream-cn.json'
-      - 'package.json'
-      - 'package-lock.json'
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: intel-cn-\${{ github.ref }}
+  group: intel-cn-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,13 +17,12 @@ jobs:
     timeout-minutes: 60
     env:
       WUWA_REGION: cn
-      WUWA_INSTALLER_MIRROR_BASE: \${{ github.server_url }}/\${{ github.repository }}/releases/download/upstream-resources
+      WUWA_INSTALLER_MIRROR_BASE: ${{ github.server_url }}/${{ github.repository }}/releases/download/upstream-resources
       MACOSX_DEPLOYMENT_TARGET: '13.0'
       CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: build/intel-cn-1.0.5
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
